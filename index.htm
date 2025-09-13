@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAT - Revisão - 3ºBI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(to bottom, #1e3a8a, #3b82f6);
+            touch-action: manipulation;
+            overflow: auto;
+        }
+        #check-answer-btn {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        #check-answer-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        #check-answer-btn:active {
+            transform: scale(0.98);
+        }
+        #feedback {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+        }
+        .screen {
+            min-height: 100vh;
+            width: 100%;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center">
+
+    <!-- Tela de Login / Cadastro -->
+    <div id="login-screen" class="screen">
+        <div class="bg-white/70 p-6 sm:p-8 rounded-2xl shadow-xl max-w-md w-full text-center">
+            <div id="login-form">
+                <h1 class="text-3xl sm:text-4xl font-bold text-sky-800">Acessar Jogo</h1>
+                <p class="text-lg text-sky-700 mt-4">Digite seu código e senha para entrar. Se for seu primeiro acesso, clique em "Não Tenho Cadastro".</p>
+                <input type="text" id="login-code" placeholder="Seu código (Ex.: 36123.16)" class="mt-8 w-full text-xl p-3 rounded-xl border-4 border-sky-300">
+                <input type="password" id="login-password" placeholder="Sua senha" class="mt-4 w-full text-xl p-3 rounded-xl border-4 border-sky-300">
+                <button id="login-button" class="mt-6 w-full bg-blue-500 text-white text-2xl font-bold py-3 rounded-xl shadow-lg hover:bg-blue-600 transition flex items-center justify-center">
+                    <span class="button-text">Entrar</span>
+                    <div class="loader hidden ml-3"></div>
+                </button>
+                <p id="login-message" class="text-red-500 mt-4 h-5"></p>
+                <div class="flex space-x-2 mt-2">
+                    <button id="go-to-register" class="w-1/2 text-sky-600 hover:underline">Não tenho cadastro</button>
+                    <button id="view-ranking-button" class="w-1/2 text-sky-600 hover:underline">Ver Ranking</button>
+                </div>
+            </div>
+            <div id="register-form" class="hidden">
+                <h1 class="text-3xl sm:text-4xl font-bold text-sky-800">Criar Cadastro</h1>
+                <p class="text-lg text-sky-700 mt-4">Preencha seus dados para criar um acesso.</p>
+                <input type="text" id="register-name" placeholder="Nome Completo" class="mt-8 w-full text-xl p-3 rounded-xl border-4 border-sky-300">
+                <select id="register-class" class="mt-4 w-full text-xl p-3 rounded-xl border-4 border-sky-300 bg-white">
+                    <option value="">Selecione sua turma</option>
+                    <option value="5º Ano A">5º Ano A</option>
+                    <option value="5º Ano B">5º Ano B</option>
+                </select>
+                <input type="text" id="register-code" placeholder="Código de acesso (Ex.: 36123.16)" class="mt-4 w-full text-xl p-3 rounded-xl border-4 border-sky-300">
+                <input type="password" id="register-password" placeholder="Crie uma senha" class="mt-4 w-full text-xl p-3 rounded-xl border-4 border-sky-300">
+                <button id="register-button" class="mt-6 w-full bg-green-500 text-white text-2xl font-bold py-3 rounded-xl shadow-lg hover:bg-green-600 transition flex items-center justify-center">
+                    <span class="button-text">Cadastrar e Entrar</span>
+                    <div class="loader hidden ml-3"></div>
+                </button>
+                <p id="register-message" class="text-red-500 mt-4 h-5"></p>
+                <button id="back-to-login" class="mt-2 text-sky-600 hover:underline">Já tenho cadastro</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tela do Jogo (Quiz) -->
+    <div id="game-screen" class="screen hidden flex-col">
+        <header class="text-center mb-4 sm:mb-8 w-full max-w-4xl">
+            <div class="flex justify-between items-center w-full">
+                 <p class="text-lg sm:text-xl text-white">Olá, <span id="player-firstname"></span>!</p>
+                <div class="bg-white/50 rounded-full px-4 sm:px-6 py-2">
+                    <span class="text-xl sm:text-2xl font-semibold text-sky-800">Pontos: <span class="score-display">0</span>/12</span>
+                </div>
+            </div>
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold text-white mt-4" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.2);">
+                MAT - Revisão - 3ºBI
+            </h1>
+        </header>
+        <main class="w-full bg-white/70 p-6 sm:p-8 rounded-2xl shadow-xl text-center max-w-4xl">
+            <div id="question-container" class="mb-6 sm:mb-8 text-xl sm:text-2xl md:text-3xl font-semibold text-sky-800 min-h-[6rem] flex items-center justify-center">
+                <!-- A pergunta aparecerá aqui -->
+            </div>
+            <div id="answer-container" class="flex flex-col items-center gap-4 sm:gap-6">
+                <!-- O campo de resposta aparecerá aqui -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Tela Final (Game Over) -->
+    <div id="end-screen" class="screen hidden">
+        <div class="bg-white/70 p-6 sm:p-8 rounded-2xl shadow-xl max-w-3xl w-full text-center my-8">
+            <div id="end-screen-content">
+                <h1 class="text-3xl sm:text-4xl font-bold text-sky-800">Fim de Jogo!</h1>
+                <p id="final-message" class="text-lg text-sky-800 mt-4 font-semibold"></p>
+                <div class="my-6 text-sky-700">
+                    <div class="text-xl"><strong>Pontuação Final:</strong> <span id="final-score">0</span>/12</div>
+                </div>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-sky-800 mt-6 mb-4">Ranking (Top 100)</h2>
+            <div class="overflow-y-auto h-64 bg-white/50 rounded-lg">
+                <table class="w-full text-left">
+                    <thead class="bg-sky-200 sticky top-0">
+                        <tr>
+                            <th class="p-2">#</th>
+                            <th class="p-2">Nome</th>
+                            <th class="p-2">Pontos</th>
+                            <th class="p-2">Turma</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ranking-body">
+                        <tr><td colspan="4" class="p-8 text-center"><div class="loader mx-auto"></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <button id="play-again-button" class="mt-8 w-full bg-yellow-500 text-white text-2xl sm:text-3xl font-bold py-3 rounded-xl shadow-lg hover:bg-yellow-600 transition">
+                Jogar Novamente
+            </button>
+            <button id="back-from-ranking-button" class="mt-8 w-full bg-gray-500 text-white text-2xl sm:text-3xl font-bold py-3 rounded-xl shadow-lg hover:bg-gray-600 transition hidden">
+                Voltar
+            </button>
+        </div>
+    </div>
+
+    <div id="feedback" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-6 sm:p-8 rounded-2xl text-white text-2xl font-bold shadow-2xl opacity-0 pointer-events-none w-11/12 max-w-sm text-center"></div>
+    
+    <script>
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyvzdtou17UCu8lmOFg9fxVEaLg1FnWcvexCYUZzqNLcUhiE6mZW_OkxeeI874AXZRT/exec';
+        const NOME_DESTE_JOGO = "MAT - Revisão - 3ºBI";
+
+        // --- ELEMENTOS DO DOM ---
+        const loginScreen = document.getElementById('login-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const loginForm = document.getElementById('login-form');
+        const loginCodeInput = document.getElementById('login-code');
+        const loginPasswordInput = document.getElementById('login-password');
+        const loginButton = document.getElementById('login-button');
+        const loginMessage = document.getElementById('login-message');
+        const goToRegisterButton = document.getElementById('go-to-register');
+        const registerForm = document.getElementById('register-form');
+        const registerNameInput = document.getElementById('register-name');
+        const registerClassInput = document.getElementById('register-class');
+        const registerCodeInput = document.getElementById('register-code');
+        const registerPasswordInput = document.getElementById('register-password');
+        const registerButton = document.getElementById('register-button');
+        const registerMessage = document.getElementById('register-message');
+        const backToLoginButton = document.getElementById('back-to-login');
+        const playerFirstNameEl = document.getElementById('player-firstname');
+        const finalMessageEl = document.getElementById('final-message');
+        const viewRankingButton = document.getElementById('view-ranking-button');
+        const backFromRankingButton = document.getElementById('back-from-ranking-button');
+        const playAgainButton = document.getElementById('play-again-button');
+        const endScreenContent = document.getElementById('end-screen-content');
+        const questionContainer = document.getElementById('question-container');
+        const answerContainer = document.getElementById('answer-container');
+        const feedbackEl = document.getElementById('feedback');
+        
+        // --- ESTADO DO JOGO ---
+        let score = 0;
+        let startTime;
+        let loggedInUser = null;
+        let currentQuestionIndex = 0;
+        let shuffledQuestions = [];
+
+        // --- BANCO DE PERGUNTAS ---
+        const questions = [
+            // Adição com mesmo denominador (20)
+            { question: 'Quanto é 1/5 + 3/5?', answer: '4/5', explanation: 'Para somar frações com o mesmo denominador, somamos os numeradores (1+3) e mantemos o denominador (5). Resposta: 4/5.' },
+            { question: 'Quanto é 2/7 + 4/7?', answer: '6/7', explanation: 'Somamos os numeradores (2+4) e mantemos o denominador (7). Resposta: 6/7.' },
+            { question: 'Quanto é 3/8 + 2/8?', answer: '5/8', explanation: 'Somamos os numeradores (3+2) e mantemos o denominador (8). Resposta: 5/8.' },
+            { question: 'Quanto é 1/4 + 2/4?', answer: '3/4', explanation: 'Somamos os numeradores (1+2) e mantemos o denominador (4). Resposta: 3/4.' },
+            { question: 'Quanto é 5/9 + 3/9?', answer: '8/9', explanation: 'Somamos os numeradores (5+3) e mantemos o denominador (9). Resposta: 8/9.' },
+            { question: 'Quanto é 2/6 + 3/6?', answer: '5/6', explanation: 'Somamos os numeradores (2+3) e mantemos o denominador (6). Resposta: 5/6.' },
+            { question: 'Quanto é 4/10 + 5/10?', answer: '9/10', explanation: 'Somamos os numeradores (4+5) e mantemos o denominador (10). Resposta: 9/10.' },
+            { question: 'Quanto é 3/12 + 8/12?', answer: '11/12', explanation: 'Somamos os numeradores (3+8) e mantemos o denominador (12). Resposta: 11/12.' },
+            { question: 'Quanto é 1/3 + 1/3?', answer: '2/3', explanation: 'Somamos os numeradores (1+1) e mantemos o denominador (3). Resposta: 2/3.' },
+            { question: 'Quanto é 6/11 + 4/11?', answer: '10/11', explanation: 'Somamos os numeradores (6+4) e mantemos o denominador (11). Resposta: 10/11.' },
+            { question: 'Quanto é 7/15 + 7/15?', answer: '14/15', explanation: 'Somamos os numeradores (7+7) e mantemos o denominador (15). Resposta: 14/15.' },
+            { question: 'Quanto é 2/9 + 5/9?', answer: '7/9', explanation: 'Somamos os numeradores (2+5) e mantemos o denominador (9). Resposta: 7/9.' },
+            { question: 'Quanto é 1/8 + 6/8?', answer: '7/8', explanation: 'Somamos os numeradores (1+6) e mantemos o denominador (8). Resposta: 7/8.' },
+            { question: 'Quanto é 3/10 + 4/10?', answer: '7/10', explanation: 'Somamos os numeradores (3+4) e mantemos o denominador (10). Resposta: 7/10.' },
+            { question: 'Quanto é 5/13 + 6/13?', answer: '11/13', explanation: 'Somamos os numeradores (5+6) e mantemos o denominador (13). Resposta: 11/13.' },
+            { question: 'Quanto é 1/6 + 4/6?', answer: '5/6', explanation: 'Somamos os numeradores (1+4) e mantemos o denominador (6). Resposta: 5/6.' },
+            { question: 'Quanto é 2/5 + 2/5?', answer: '4/5', explanation: 'Somamos os numeradores (2+2) e mantemos o denominador (5). Resposta: 4/5.' },
+            { question: 'Quanto é 3/7 + 3/7?', answer: '6/7', explanation: 'Somamos os numeradores (3+3) e mantemos o denominador (7). Resposta: 6/7.' },
+            { question: 'Quanto é 8/14 + 5/14?', answer: '13/14', explanation: 'Somamos os numeradores (8+5) e mantemos o denominador (14). Resposta: 13/14.' },
+            { question: 'Quanto é 1/10 + 8/10?', answer: '9/10', explanation: 'Somamos os numeradores (1+8) e mantemos o denominador (10). Resposta: 9/10.' },
+
+            // Subtração com mesmo denominador (20)
+            { question: 'Quanto é 4/5 - 1/5?', answer: '3/5', explanation: 'Para subtrair frações com o mesmo denominador, subtraímos os numeradores (4-1) e mantemos o denominador (5). Resposta: 3/5.' },
+            { question: 'Quanto é 6/7 - 2/7?', answer: '4/7', explanation: 'Subtraímos os numeradores (6-2) e mantemos o denominador (7). Resposta: 4/7.' },
+            { question: 'Quanto é 7/8 - 3/8?', answer: '4/8', explanation: 'Subtraímos os numeradores (7-3), resultando em 4/8, que simplificado por 4 fica 1/2.' },
+            { question: 'Quanto é 3/4 - 1/4?', answer: '2/4', explanation: 'Subtraímos os numeradores (3-1), resultando em 2/4, que simplificado por 2 fica 1/2.' },
+            { question: 'Quanto é 8/9 - 5/9?', answer: '3/9', explanation: 'Subtraímos os numeradores (8-5), resultando em 3/9, que simplificado por 3 fica 1/3.' },
+            { question: 'Quanto é 5/6 - 1/6?', answer: '4/6', explanation: 'Subtraímos os numeradores (5-1), resultando em 4/6, que simplificado por 2 fica 2/3.' },
+            { question: 'Quanto é 9/10 - 4/10?', answer: '5/10', explanation: 'Subtraímos os numeradores (9-4), resultando em 5/10, que simplificado por 5 fica 1/2.' },
+            { question: 'Quanto é 11/12 - 5/12?', answer: '6/12', explanation: 'Subtraímos os numeradores (11-5), resultando em 6/12, que simplificado por 6 fica 1/2.' },
+            { question: 'Quanto é 2/3 - 1/3?', answer: '1/3', explanation: 'Subtraímos os numeradores (2-1) e mantemos o denominador (3). Resposta: 1/3.' },
+            { question: 'Quanto é 10/11 - 6/11?', answer: '4/11', explanation: 'Subtraímos os numeradores (10-6) e mantemos o denominador (11). Resposta: 4/11.' },
+            { question: 'Quanto é 14/15 - 8/15?', answer: '6/15', explanation: 'Subtraímos os numeradores (14-8), resultando em 6/15, que simplificado por 3 fica 2/5.' },
+            { question: 'Quanto é 7/9 - 2/9?', answer: '5/9', explanation: 'Subtraímos os numeradores (7-2) e mantemos o denominador (9). Resposta: 5/9.' },
+            { question: 'Quanto é 6/8 - 3/8?', answer: '3/8', explanation: 'Subtraímos os numeradores (6-3) e mantemos o denominador (8). Resposta: 3/8.' },
+            { question: 'Quanto é 7/10 - 2/10?', answer: '5/10', explanation: 'Subtraímos os numeradores (7-2), resultando em 5/10, que simplificado por 5 fica 1/2.' },
+            { question: 'Quanto é 12/13 - 5/13?', answer: '7/13', explanation: 'Subtraímos os numeradores (12-5) e mantemos o denominador (13). Resposta: 7/13.' },
+            { question: 'Quanto é 5/6 - 2/6?', answer: '3/6', explanation: 'Subtraímos os numeradores (5-2), resultando em 3/6, que simplificado por 3 fica 1/2.' },
+            { question: 'Quanto é 4/5 - 2/5?', answer: '2/5', explanation: 'Subtraímos os numeradores (4-2) e mantemos o denominador (5). Resposta: 2/5.' },
+            { question: 'Quanto é 6/7 - 3/7?', answer: '3/7', explanation: 'Subtraímos os numeradores (6-3) e mantemos o denominador (7). Resposta: 3/7.' },
+            { question: 'Quanto é 13/14 - 5/14?', answer: '8/14', explanation: 'Subtraímos os numeradores (13-5), resultando em 8/14, que simplificado por 2 fica 4/7.' },
+            { question: 'Quanto é 9/10 - 2/10?', answer: '7/10', explanation: 'Subtraímos os numeradores (9-2) e mantemos o denominador (10). Resposta: 7/10.' },
+
+            // Adição com denominadores diferentes (20)
+            { question: 'Quanto é 1/2 + 1/3?', answer: '5/6', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*3) + (2*1) = 3 + 2 = 5 para o numerador. Multiplicamos os denominadores: 2*3 = 6. Resultado: 5/6.' },
+            { question: 'Quanto é 1/4 + 1/2?', answer: '3/4', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*2) + (4*1) = 2 + 4 = 6 para o numerador. Multiplicamos os denominadores: 4*2 = 8. Resultado: 6/8, que simplifica para 3/4.' },
+            { question: 'Quanto é 1/3 + 1/6?', answer: '1/2', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*6) + (3*1) = 6 + 3 = 9 para o numerador. Multiplicamos os denominadores: 3*6 = 18. Resultado: 9/18, que simplifica para 1/2.' },
+            { question: 'Quanto é 2/5 + 1/10?', answer: '1/2', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (2*10) + (5*1) = 20 + 5 = 25 para o numerador. Multiplicamos os denominadores: 5*10 = 50. Resultado: 25/50, que simplifica para 1/2.' },
+            { question: 'Quanto é 1/4 + 2/3?', answer: '11/12', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*3) + (4*2) = 3 + 8 = 11 para o numerador. Multiplicamos os denominadores: 4*3 = 12. Resultado: 11/12.' },
+            { question: 'Quanto é 3/4 + 1/5?', answer: '19/20', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (3*5) + (4*1) = 15 + 4 = 19 para o numerador. Multiplicamos os denominadores: 4*5 = 20. Resultado: 19/20.' },
+            { question: 'Quanto é 1/2 + 1/5?', answer: '7/10', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*5) + (2*1) = 5 + 2 = 7 para o numerador. Multiplicamos os denominadores: 2*5 = 10. Resultado: 7/10.' },
+            { question: 'Quanto é 1/6 + 2/3?', answer: '5/6', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*3) + (6*2) = 3 + 12 = 15 para o numerador. Multiplicamos os denominadores: 6*3 = 18. Resultado: 15/18, que simplifica para 5/6.' },
+            { question: 'Quanto é 1/8 + 1/4?', answer: '3/8', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*4) + (8*1) = 4 + 8 = 12 para o numerador. Multiplicamos os denominadores: 8*4 = 32. Resultado: 12/32, que simplifica para 3/8.' },
+            { question: 'Quanto é 2/3 + 1/5?', answer: '13/15', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (2*5) + (3*1) = 10 + 3 = 13 para o numerador. Multiplicamos os denominadores: 3*5 = 15. Resultado: 13/15.' },
+            { question: 'Quanto é 1/3 + 1/4?', answer: '7/12', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*4) + (3*1) = 4 + 3 = 7 para o numerador. Multiplicamos os denominadores: 3*4 = 12. Resultado: 7/12.' },
+            { question: 'Quanto é 1/2 + 3/8?', answer: '7/8', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*8) + (2*3) = 8 + 6 = 14 para o numerador. Multiplicamos os denominadores: 2*8 = 16. Resultado: 14/16, que simplifica para 7/8.' },
+            { question: 'Quanto é 1/5 + 1/2?', answer: '7/10', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*2) + (5*1) = 2 + 5 = 7 para o numerador. Multiplicamos os denominadores: 5*2 = 10. Resultado: 7/10.' },
+            { question: 'Quanto é 1/4 + 1/6?', answer: '5/12', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*6) + (4*1) = 6 + 4 = 10 para o numerador. Multiplicamos os denominadores: 4*6 = 24. Resultado: 10/24, que simplifica para 5/12.' },
+            { question: 'Quanto é 2/5 + 1/3?', answer: '11/15', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (2*3) + (5*1) = 6 + 5 = 11 para o numerador. Multiplicamos os denominadores: 5*3 = 15. Resultado: 11/15.' },
+            { question: 'Quanto é 3/10 + 1/2?', answer: '4/5', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (3*2) + (10*1) = 6 + 10 = 16 para o numerador. Multiplicamos os denominadores: 10*2 = 20. Resultado: 16/20, que simplifica para 4/5.' },
+            { question: 'Quanto é 1/2 + 1/8?', answer: '5/8', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*8) + (2*1) = 8 + 2 = 10 para o numerador. Multiplicamos os denominadores: 2*8 = 16. Resultado: 10/16, que simplifica para 5/8.' },
+            { question: 'Quanto é 1/3 + 2/9?', answer: '5/9', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*9) + (3*2) = 9 + 6 = 15 para o numerador. Multiplicamos os denominadores: 3*9 = 27. Resultado: 15/27, que simplifica para 5/9.' },
+            { question: 'Quanto é 3/5 + 1/4?', answer: '17/20', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (3*4) + (5*1) = 12 + 5 = 17 para o numerador. Multiplicamos os denominadores: 5*4 = 20. Resultado: 17/20.' },
+            { question: 'Quanto é 1/6 + 1/2?', answer: '2/3', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*2) + (6*1) = 2 + 6 = 8 para o numerador. Multiplicamos os denominadores: 6*2 = 12. Resultado: 8/12, que simplifica para 2/3.' },
+
+            // Subtração com denominadores diferentes (20)
+            { question: 'Quanto é 1/2 - 1/3?', answer: '1/6', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*3) - (2*1) = 3 - 2 = 1 para o numerador. Multiplicamos os denominadores: 2*3 = 6. Resultado: 1/6.' },
+            { question: 'Quanto é 1/2 - 1/4?', answer: '1/4', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*4) - (2*1) = 4 - 2 = 2 para o numerador. Multiplicamos os denominadores: 2*4 = 8. Resultado: 2/8, que simplifica para 1/4.' },
+            { question: 'Quanto é 1/3 - 1/6?', answer: '1/6', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*6) - (3*1) = 6 - 3 = 3 para o numerador. Multiplicamos os denominadores: 3*6 = 18. Resultado: 3/18, que simplifica para 1/6.' },
+            { question: 'Quanto é 3/5 - 1/10?', answer: '1/2', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (3*10) - (5*1) = 30 - 5 = 25 para o numerador. Multiplicamos os denominadores: 5*10 = 50. Resultado: 25/50, que simplifica para 1/2.' },
+            { question: 'Quanto é 3/4 - 2/3?', answer: '1/12', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (3*3) - (4*2) = 9 - 8 = 1 para o numerador. Multiplicamos os denominadores: 4*3 = 12. Resultado: 1/12.' },
+            { question: 'Quanto é 4/5 - 1/2?', answer: '3/10', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (4*2) - (5*1) = 8 - 5 = 3 para o numerador. Multiplicamos os denominadores: 5*2 = 10. Resultado: 3/10.' },
+            { question: 'Quanto é 5/6 - 1/3?', answer: '1/2', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (5*3) - (6*1) = 15 - 6 = 9 para o numerador. Multiplicamos os denominadores: 6*3 = 18. Resultado: 9/18, que simplifica para 1/2.' },
+            { question: 'Quanto é 7/8 - 1/4?', answer: '5/8', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (7*4) - (8*1) = 28 - 8 = 20 para o numerador. Multiplicamos os denominadores: 8*4 = 32. Resultado: 20/32, que simplifica para 5/8.' },
+            { question: 'Quanto é 2/3 - 1/5?', answer: '7/15', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (2*5) - (3*1) = 10 - 3 = 7 para o numerador. Multiplicamos os denominadores: 3*5 = 15. Resultado: 7/15.' },
+            { question: 'Quanto é 3/4 - 1/3?', answer: '5/12', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (3*3) - (4*1) = 9 - 4 = 5 para o numerador. Multiplicamos os denominadores: 4*3 = 12. Resultado: 5/12.' },
+            { question: 'Quanto é 1/2 - 3/8?', answer: '1/8', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*8) - (2*3) = 8 - 6 = 2 para o numerador. Multiplicamos os denominadores: 2*8 = 16. Resultado: 2/16, que simplifica para 1/8.' },
+            { question: 'Quanto é 5/6 - 1/2?', answer: '1/3', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (5*2) - (6*1) = 10 - 6 = 4 para o numerador. Multiplicamos os denominadores: 6*2 = 12. Resultado: 4/12, que simplifica para 1/3.' },
+            { question: 'Quanto é 9/10 - 2/5?', answer: '1/2', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (9*5) - (10*2) = 45 - 20 = 25 para o numerador. Multiplicamos os denominadores: 10*5 = 50. Resultado: 25/50, que simplifica para 1/2.' },
+            { question: 'Quanto é 5/8 - 1/2?', answer: '1/8', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (5*2) - (8*1) = 10 - 8 = 2 para o numerador. Multiplicamos os denominadores: 8*2 = 16. Resultado: 2/16, que simplifica para 1/8.' },
+            { question: 'Quanto é 2/3 - 4/9?', answer: '2/9', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (2*9) - (3*4) = 18 - 12 = 6 para o numerador. Multiplicamos os denominadores: 3*9 = 27. Resultado: 6/27, que simplifica para 2/9.' },
+            { question: 'Quanto é 4/5 - 3/4?', answer: '1/20', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (4*4) - (5*3) = 16 - 15 = 1 para o numerador. Multiplicamos os denominadores: 5*4 = 20. Resultado: 1/20.' },
+            { question: 'Quanto é 7/10 - 1/2?', answer: '1/5', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (7*2) - (10*1) = 14 - 10 = 4 para o numerador. Multiplicamos os denominadores: 10*2 = 20. Resultado: 4/20, que simplifica para 1/5.' },
+            { question: 'Quanto é 1/2 - 1/6?', answer: '1/3', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (1*6) - (2*1) = 6 - 2 = 4 para o numerador. Multiplicamos os denominadores: 2*6 = 12. Resultado: 4/12, que simplifica para 1/3.' },
+            { question: 'Quanto é 5/7 - 1/2?', answer: '3/14', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (5*2) - (7*1) = 10 - 7 = 3 para o numerador. Multiplicamos os denominadores: 7*2 = 14. Resultado: 3/14.' },
+            { question: 'Quanto é 3/4 - 1/8?', answer: '5/8', explanation: 'Pelo "método da borboleta", multiplicamos cruzado: (3*8) - (4*1) = 24 - 4 = 20 para o numerador. Multiplicamos os denominadores: 4*8 = 32. Resultado: 20/32, que simplifica para 5/8.' },
+
+            // Multiplicação de frações (20)
+            { question: 'Quanto é 1/2 * 1/3?', answer: '1/6', explanation: 'Multiplicamos os numeradores (1*1) e os denominadores (2*3). Resposta: 1/6.' },
+            { question: 'Quanto é 2/3 * 1/4?', answer: '1/6', explanation: 'Multiplicamos 2*1=2 e 3*4=12, obtendo 2/12, que simplifica para 1/6.' },
+            { question: 'Quanto é 3/5 * 1/2?', answer: '3/10', explanation: 'Multiplicamos os numeradores (3*1) e os denominadores (5*2). Resposta: 3/10.' },
+            { question: 'Quanto é 1/4 * 2/3?', answer: '1/6', explanation: 'Multiplicamos 1*2=2 e 4*3=12, obtendo 2/12, que simplifica para 1/6.' },
+            { question: 'Quanto é 2/5 * 3/4?', answer: '3/10', explanation: 'Multiplicamos 2*3=6 e 5*4=20, obtendo 6/20, que simplifica para 3/10.' },
+            { question: 'Quanto é 3/4 * 2/5?', answer: '3/10', explanation: 'Multiplicamos 3*2=6 e 4*5=20, obtendo 6/20, que simplifica para 3/10.' },
+            { question: 'Quanto é 1/3 * 3/4?', answer: '1/4', explanation: 'Multiplicamos 1*3=3 e 3*4=12, obtendo 3/12, que simplifica para 1/4.' },
+            { question: 'Quanto é 4/5 * 1/2?', answer: '2/5', explanation: 'Multiplicamos 4*1=4 e 5*2=10, obtendo 4/10, que simplifica para 2/5.' },
+            { question: 'Quanto é 2/3 * 3/5?', answer: '2/5', explanation: 'Multiplicamos 2*3=6 e 3*5=15, obtendo 6/15, que simplifica para 2/5.' },
+            { question: 'Quanto é 1/2 * 4/5?', answer: '2/5', explanation: 'Multiplicamos 1*4=4 e 2*5=10, obtendo 4/10, que simplifica para 2/5.' },
+            { question: 'Quanto é 1/5 * 2/3?', answer: '2/15', explanation: 'Multiplicamos os numeradores (1*2) e os denominadores (5*3). Resposta: 2/15.' },
+            { question: 'Quanto é 3/7 * 1/2?', answer: '3/14', explanation: 'Multiplicamos os numeradores (3*1) e os denominadores (7*2). Resposta: 3/14.' },
+            { question: 'Quanto é 2/3 * 4/5?', answer: '8/15', explanation: 'Multiplicamos os numeradores (2*4) e os denominadores (3*5). Resposta: 8/15.' },
+            { question: 'Quanto é 1/6 * 2/3?', answer: '1/9', explanation: 'Multiplicamos 1*2=2 e 6*3=18, obtendo 2/18, que simplifica para 1/9.' },
+            { question: 'Quanto é 3/4 * 1/3?', answer: '1/4', explanation: 'Multiplicamos 3*1=3 e 4*3=12, obtendo 3/12, que simplifica para 1/4.' },
+            { question: 'Quanto é 5/6 * 2/5?', answer: '1/3', explanation: 'Multiplicamos 5*2=10 e 6*5=30, obtendo 10/30, que simplifica para 1/3.' },
+            { question: 'Quanto é 2/7 * 1/4?', answer: '1/14', explanation: 'Multiplicamos 2*1=2 e 7*4=28, obtendo 2/28, que simplifica para 1/14.' },
+            { question: 'Quanto é 3/5 * 5/6?', answer: '1/2', explanation: 'Multiplicamos 3*5=15 e 5*6=30, obtendo 15/30, que simplifica para 1/2.' },
+            { question: 'Quanto é 1/4 * 4/5?', answer: '1/5', explanation: 'Multiplicamos 1*4=4 e 4*5=20, obtendo 4/20, que simplifica para 1/5.' },
+            { question: 'Quanto é 4/7 * 1/2?', answer: '2/7', explanation: 'Multiplicamos 4*1=4 e 7*2=14, obtendo 4/14, que simplifica para 2/7.' },
+
+            // Divisão de frações (20)
+            { question: 'Quanto é 1/2 ÷ 1/4?', answer: '2/1', explanation: 'Mantemos a primeira (1/2) e multiplicamos pelo inverso da segunda (4/1). 1/2 * 4/1 = 4/2, que simplifica para 2/1.' },
+            { question: 'Quanto é 1/3 ÷ 1/6?', answer: '2/1', explanation: 'Mantemos a primeira (1/3) e multiplicamos pelo inverso da segunda (6/1). 1/3 * 6/1 = 6/3, que simplifica para 2/1.' },
+            { question: 'Quanto é 2/3 ÷ 1/3?', answer: '2/1', explanation: 'Mantemos 2/3 e multiplicamos por 3/1. (2*3)/(3*1) = 6/3, que simplifica para 2/1.' },
+            { question: 'Quanto é 3/4 ÷ 1/2?', answer: '3/2', explanation: 'Mantemos 3/4 e multiplicamos por 2/1. (3*2)/(4*1) = 6/4, que simplifica para 3/2.' },
+            { question: 'Quanto é 1/5 ÷ 1/10?', answer: '2/1', explanation: 'Mantemos 1/5 e multiplicamos por 10/1. (1*10)/(5*1) = 10/5, que simplifica para 2/1.' },
+            { question: 'Quanto é 2/5 ÷ 3/4?', answer: '8/15', explanation: 'Mantemos 2/5 e multiplicamos por 4/3. (2*4)/(5*3) = 8/15.' },
+            { question: 'Quanto é 1/2 ÷ 3/4?', answer: '2/3', explanation: 'Mantemos 1/2 e multiplicamos por 4/3. (1*4)/(2*3) = 4/6, que simplifica para 2/3.' },
+            { question: 'Quanto é 4/5 ÷ 2/3?', answer: '6/5', explanation: 'Mantemos 4/5 e multiplicamos por 3/2. (4*3)/(5*2) = 12/10, que simplifica para 6/5.' },
+            { question: 'Quanto é 1/4 ÷ 1/2?', answer: '1/2', explanation: 'Mantemos 1/4 e multiplicamos por 2/1. (1*2)/(4*1) = 2/4, que simplifica para 1/2.' },
+            { question: 'Quanto é 3/5 ÷ 2/3?', answer: '9/10', explanation: 'Mantemos 3/5 e multiplicamos por 3/2. (3*3)/(5*2) = 9/10.' },
+            { question: 'Quanto é 1/3 ÷ 2/5?', answer: '5/6', explanation: 'Mantemos 1/3 e multiplicamos por 5/2. (1*5)/(3*2) = 5/6.' },
+            { question: 'Quanto é 1/6 ÷ 1/3?', answer: '1/2', explanation: 'Mantemos 1/6 e multiplicamos por 3/1. (1*3)/(6*1) = 3/6, que simplifica para 1/2.' },
+            { question: 'Quanto é 2/7 ÷ 3/5?', answer: '10/21', explanation: 'Mantemos 2/7 e multiplicamos por 5/3. (2*5)/(7*3) = 10/21.' },
+            { question: 'Quanto é 3/8 ÷ 1/4?', answer: '3/2', explanation: 'Mantemos 3/8 e multiplicamos por 4/1. (3*4)/(8*1) = 12/8, que simplifica para 3/2.' },
+            { question: 'Quanto é 5/6 ÷ 1/2?', answer: '5/3', explanation: 'Mantemos 5/6 e multiplicamos por 2/1. (5*2)/(6*1) = 10/6, que simplifica para 5/3.' },
+            { question: 'Quanto é 1/2 ÷ 2/3?', answer: '3/4', explanation: 'Mantemos 1/2 e multiplicamos por 3/2. (1*3)/(2*2) = 3/4.' },
+            { question: 'Quanto é 3/4 ÷ 3/2?', answer: '1/2', explanation: 'Mantemos 3/4 e multiplicamos por 2/3. (3*2)/(4*3) = 6/12, que simplifica para 1/2.' },
+            { question: 'Quanto é 4/9 ÷ 2/3?', answer: '2/3', explanation: 'Mantemos 4/9 e multiplicamos por 3/2. (4*3)/(9*2) = 12/18, que simplifica para 2/3.' },
+            { question: 'Quanto é 1/5 ÷ 2/5?', answer: '1/2', explanation: 'Mantemos 1/5 e multiplicamos por 5/2. (1*5)/(5*2) = 5/10, que simplifica para 1/2.' },
+            { question: 'Quanto é 7/10 ÷ 1/2?', answer: '7/5', explanation: 'Mantemos 7/10 e multiplicamos por 2/1. (7*2)/(10*1) = 14/10, que simplifica para 7/5.' },
+        ];
+
+
+        // --- FUNÇÕES GERAIS E DE TELA ---
+        function showScreen(screenToShow) {
+            document.querySelectorAll('.screen').forEach(screen => screen.classList.add('hidden'));
+            screenToShow.classList.remove('hidden');
+        }
+
+        function toggleButtonLoader(button, show) {
+            const buttonText = button.querySelector('.button-text');
+            const loader = button.querySelector('.loader');
+            if (buttonText && loader) {
+                buttonText.style.display = show ? 'none' : 'inline';
+                loader.style.display = show ? 'inline-block' : 'none';
+            }
+            button.disabled = show;
+        }
+
+        async function callAppsScript(action, data) {
+            try {
+                const response = await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'cors',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8', },
+                    body: JSON.stringify({ action, ...data })
+                });
+                if (!response.ok) { throw new Error(`HTTP error! status: ${response.status}`); }
+                return await response.json();
+            } catch (error) {
+                console.error("Erro ao contatar o Apps Script:", error);
+                return { status: 'error', message: 'Falha de comunicação. Verifique a publicação do script e sua conexão.' };
+            }
+        }
+
+        function updateScoreDisplay() {
+            document.querySelectorAll('.score-display').forEach(el => el.textContent = score);
+        }
+        
+        function capitalizeName(name) {
+            return name.toLowerCase().split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+        }
+
+        function handleSuccessfulLogin(userData) {
+            const firstName = userData.name.split(' ')[0];
+            loggedInUser = { ...userData, firstName };
+            sessionStorage.setItem('loggedInUser', JSON.stringify(loggedInUser));
+            playerFirstNameEl.textContent = firstName;
+            showScreen(gameScreen);
+            startGame();
+        }
+
+        // --- LÓGICA DE LOGIN E CADASTRO ---
+        loginButton.addEventListener('click', async () => {
+            const code = loginCodeInput.value.trim();
+            const password = loginPasswordInput.value.trim();
+            loginMessage.textContent = '';
+            if (!code || !password) {
+                loginMessage.textContent = 'Preencha o código e a senha.';
+                return;
+            }
+            toggleButtonLoader(loginButton, true);
+            const result = await callAppsScript('login', { code, password });
+            toggleButtonLoader(loginButton, false);
+            if (result.status === 'success') {
+                handleSuccessfulLogin({ name: result.name, code: code, turma: result.turma });
+            } else if (result.status === 'not_found') {
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+                registerCodeInput.value = code;
+                registerCodeInput.removeAttribute('readonly');
+            } else {
+                loginMessage.textContent = result.message || 'Ocorreu um erro.';
+            }
+        });
+        
+        goToRegisterButton.addEventListener('click', () => {
+            loginForm.classList.add('hidden');
+            registerForm.classList.remove('hidden');
+            loginMessage.textContent = '';
+            registerCodeInput.removeAttribute('readonly');
+            registerCodeInput.value = '';
+        });
+
+        registerButton.addEventListener('click', async () => {
+            const rawName = registerNameInput.value.trim();
+            const turma = registerClassInput.value;
+            const code = registerCodeInput.value.trim();
+            const password = registerPasswordInput.value.trim();
+            registerMessage.textContent = '';
+            if (!rawName || !turma || !code || !password) {
+                registerMessage.textContent = 'Todos os campos são obrigatórios.';
+                return;
+            }
+            const name = capitalizeName(rawName);
+            toggleButtonLoader(registerButton, true);
+            const data = { name, turma, code, password };
+            const result = await callAppsScript('register', data);
+            toggleButtonLoader(registerButton, false);
+            if (result.status === 'success') {
+                handleSuccessfulLogin({ name: name, code: code, turma: turma });
+            } else {
+                registerMessage.textContent = result.message || 'Ocorreu um erro.';
+            }
+        });
+
+        backToLoginButton.addEventListener('click', () => {
+            registerForm.classList.add('hidden');
+            loginForm.classList.remove('hidden');
+            registerMessage.textContent = '';
+        });
+
+        loginPasswordInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') loginButton.click(); });
+        loginCodeInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') loginButton.click(); });
+        registerPasswordInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') registerButton.click(); });
+        registerCodeInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') registerButton.click(); });
+        registerNameInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') registerButton.click(); });
+
+        window.addEventListener('load', () => {
+            const user = sessionStorage.getItem('loggedInUser');
+            if (user) {
+                loggedInUser = JSON.parse(user);
+                playerFirstNameEl.textContent = loggedInUser.firstName;
+                showScreen(gameScreen);
+                startGame();
+            } else {
+                showScreen(loginScreen);
+            }
+        });
+        
+        // --- LÓGICA DO QUIZ ---
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startGame() {
+            score = 0;
+            currentQuestionIndex = 0;
+            shuffledQuestions = shuffleArray([...questions]).slice(0, 12); // Pega 12 questões aleatórias
+            startTime = new Date();
+            updateScoreDisplay();
+            displayNextQuestion();
+        }
+
+        function displayNextQuestion() {
+            const currentQuestion = shuffledQuestions[currentQuestionIndex];
+            questionContainer.textContent = currentQuestion.question;
+            answerContainer.innerHTML = '';
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.id = 'answer-input';
+            input.placeholder = 'Digite no formato 3/4';
+            input.className = 'text-center w-full max-w-xs text-2xl p-3 rounded-xl border-4 border-sky-300 focus:border-blue-500 focus:outline-none';
+            input.autocomplete = 'off';
+
+            const button = document.createElement('button');
+            button.textContent = 'Verificar Resposta';
+            button.id = 'check-answer-btn';
+            button.className = 'w-full max-w-xs bg-blue-500 text-white text-2xl font-bold py-3 rounded-xl shadow-lg hover:bg-blue-600 transition';
+
+            button.addEventListener('click', handleAnswer);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    button.click();
+                }
+            });
+
+            answerContainer.appendChild(input);
+            answerContainer.appendChild(button);
+            input.focus();
+        }
+
+        function parseFraction(str) {
+            str = str.trim().replace(/\s/g, '');
+            // Case 1: "a/b"
+            const fracMatch = str.match(/^(-?\d+)\/([1-9]\d*)$/);
+            if (fracMatch) {
+                return { num: parseInt(fracMatch[1], 10), den: parseInt(fracMatch[2], 10) };
+            }
+            // Case 2: Integer "a"
+            const intMatch = str.match(/^(-?\d+)$/);
+            if (intMatch) {
+                return { num: parseInt(intMatch[1], 10), den: 1 };
+            }
+            // Invalid format
+            return null;
+        }
+
+        function areFractionsEquivalent(userStr, correctStr) {
+            const userFrac = parseFraction(userStr);
+            const correctFrac = parseFraction(correctStr);
+
+            // If either format is invalid, fallback to a cleaned string comparison
+            if (!userFrac || !correctFrac) {
+                return userStr.replace(/\s/g, '') === correctStr.replace(/\s/g, '');
+            }
+
+            // Check for equivalence by cross-multiplication to avoid floating point issues
+            return userFrac.num * correctFrac.den === correctFrac.num * userFrac.den;
+        }
+
+        function handleAnswer() {
+            const answerInput = document.getElementById('answer-input');
+            const checkButton = document.getElementById('check-answer-btn');
+
+            if (!answerInput || !checkButton) return;
+
+            const userAnswer = answerInput.value;
+            const currentQuestion = shuffledQuestions[currentQuestionIndex];
+            const correctAnswer = currentQuestion.answer;
+            const explanation = currentQuestion.explanation;
+
+            answerInput.disabled = true;
+            checkButton.disabled = true;
+            checkButton.classList.add('opacity-50', 'cursor-not-allowed');
+
+            if (areFractionsEquivalent(userAnswer, correctAnswer)) {
+                score++;
+                showFeedback(`Correto! +1 Ponto! 🎉`, explanation, true);
+            } else {
+                const wrongFeedbackMsg = `Ops! A resposta certa é "${correctAnswer}".`;
+                showFeedback(wrongFeedbackMsg, explanation, false);
+            }
+            
+            updateScoreDisplay();
+        }
+
+        function showFeedback(message, explanation, isCorrect) {
+            feedbackEl.innerHTML = `
+                <strong class="block text-3xl">${message}</strong>
+                <span class="text-xl mt-2 block">${explanation}</span>
+                <button id="continue-feedback-btn" class="mt-4 bg-white text-sky-800 text-xl font-bold py-2 px-8 rounded-xl shadow-md hover:bg-gray-200 transition">Continuar</button>
+            `;
+            feedbackEl.className = `fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-6 sm:p-8 rounded-2xl text-white font-bold shadow-2xl opacity-0 w-11/12 max-w-sm text-center ${isCorrect ? 'bg-green-500' : 'bg-red-500'}`;
+            
+            feedbackEl.classList.remove('opacity-0', 'pointer-events-none');
+            feedbackEl.style.transform = 'translate(-50%, -50%) scale(1)';
+
+            document.getElementById('continue-feedback-btn').addEventListener('click', () => {
+                feedbackEl.style.transform = 'translate(-50%, -50%) scale(0.5)';
+                feedbackEl.classList.add('opacity-0', 'pointer-events-none');
+                
+                currentQuestionIndex++;
+                if (currentQuestionIndex >= shuffledQuestions.length) {
+                    endGame();
+                } else {
+                    displayNextQuestion();
+                }
+            }, { once: true });
+        }
+        
+        function getMotivationalMessage(finalScore) {
+            if (finalScore >= 10) {
+                return "Excelente, " + loggedInUser.firstName + "! Você domina as frações! 🏆";
+            } else if (finalScore >= 6) {
+                return "Muito bem, " + loggedInUser.firstName + "! Continue praticando para ficar ainda melhor. 👍";
+            } else {
+                return "Não desista, " + loggedInUser.firstName + "! Cada tentativa é um passo para aprender mais. ✨";
+            }
+        }
+        
+        // --- LÓGICA DE FIM DE JOGO E RANKING ---
+        function resetGame() {
+            score = 0;
+            currentQuestionIndex = 0;
+            startTime = null;
+            showScreen(gameScreen);
+            startGame();
+        }
+
+        async function endGame() {
+            const endTime = new Date();
+            const timeSpent = Math.round((endTime - startTime) / 1000);
+            
+            showScreen(endScreen);
+            endScreenContent.classList.remove('hidden');
+            playAgainButton.classList.remove('hidden');
+            backFromRankingButton.classList.add('hidden');
+            document.getElementById('final-score').textContent = score;
+            finalMessageEl.textContent = getMotivationalMessage(score);
+            
+            const result = await callAppsScript('saveScoreAndGetRanking', { 
+                fullName: loggedInUser.name, 
+                turma: loggedInUser.turma, 
+                score: score, 
+                time: timeSpent,
+                nomeDoJogo: NOME_DESTE_JOGO,
+                code: loggedInUser.code
+            });
+            
+            if (result.status === 'success') {
+                populateRankingTable(result.ranking);
+            } else {
+                document.getElementById('ranking-body').innerHTML = `<tr><td colspan="4" class="p-4 text-center text-red-500">${result.message}</td></tr>`;
+            }
+        }
+        
+        async function displayRanking() {
+            showScreen(endScreen);
+            endScreenContent.classList.add('hidden');
+            playAgainButton.classList.add('hidden');
+            backFromRankingButton.classList.remove('hidden');
+
+            const result = await callAppsScript('getRanking', { nomeDoJogo: NOME_DESTE_JOGO });
+            if (result.status === 'success') {
+                populateRankingTable(result.ranking);
+            } else {
+                document.getElementById('ranking-body').innerHTML = `<tr><td colspan="4" class="p-4 text-center text-red-500">${result.message}</td></tr>`;
+            }
+        }
+
+        viewRankingButton.addEventListener('click', displayRanking);
+        
+        backFromRankingButton.addEventListener('click', () => {
+            showScreen(loginScreen);
+        });
+
+        function populateRankingTable(ranking) {
+            const tbody = document.getElementById('ranking-body');
+            tbody.innerHTML = '';
+            if(ranking.length === 0){
+                tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center">Ainda não há pontuações. Seja o primeiro!</td></tr>`;
+                return;
+            }
+            ranking.forEach((entry, index) => {
+                const isCurrentUser = loggedInUser && entry.code === loggedInUser.code;
+                const row = `
+                    <tr class="border-b border-sky-100 ${isCurrentUser ? 'bg-yellow-200' : ''}">
+                        <td class="p-2 font-bold">${index + 1}</td>
+                        <td class="p-2">${entry.name}</td>
+                        <td class="p-2">${entry.score}</td>
+                        <td class="p-2">${entry.turma}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        playAgainButton.addEventListener('click', resetGame);
+
+    </script>
+</body>
+</html>
+
